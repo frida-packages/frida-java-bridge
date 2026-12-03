@@ -582,6 +582,29 @@ public class MethodTest {
         }
     }
 
+    @Test
+    public void nativeMethodsSharingTrampolineCanBeRevertedInFifoOrder() throws IOException {
+        loadScript("const StrictMath = Java.use('java.lang.StrictMath');" +
+                "const sqrt = StrictMath.sqrt;" +
+                "const log10 = StrictMath.log10;" +
+                "sqrt.implementation = function (a) {" +
+                    "return -sqrt.call(this, a);" +
+                "};" +
+                "log10.implementation = function (a) {" +
+                    "return -log10.call(this, a);" +
+                "};");
+
+        assertEquals(-2.0, StrictMath.sqrt(4.0), 0.0);
+        assertEquals(-2.0, StrictMath.log10(100.0), 0.0);
+        assertEquals(0.0, StrictMath.log(1.0), 0.0);
+
+        unloadScript();
+
+        assertEquals(2.0, StrictMath.sqrt(4.0), 0.0);
+        assertEquals(2.0, StrictMath.log10(100.0), 0.0);
+        assertEquals(0.0, StrictMath.log(1.0), 0.0);
+    }
+
     private Script script = null;
 
     private void loadScript(String code) {
